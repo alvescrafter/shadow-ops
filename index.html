@@ -1,0 +1,1531 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>SHADOW OPS: INFILTRATION</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:100%;height:100%;overflow:hidden;background:#0a0e17;font-family:'Rajdhani',sans-serif;color:#c8d6e5;user-select:none}
+#app{width:100%;height:100%;position:relative;display:flex;align-items:center;justify-content:center}
+.screen{position:absolute;top:0;left:0;width:100%;height:100%;display:none;flex-direction:column;align-items:center;justify-content:center;z-index:10;background:#0a0e17}
+.screen.active{display:flex}
+h1{font-family:'Orbitron',sans-serif;font-size:3em;color:#00ff88;text-shadow:0 0 30px rgba(0,255,136,0.5),0 0 60px rgba(0,255,136,0.2);margin-bottom:10px;letter-spacing:4px}
+h2{font-family:'Orbitron',sans-serif;font-size:1.8em;color:#00ccff;text-shadow:0 0 20px rgba(0,204,255,0.4);margin-bottom:20px;letter-spacing:2px}
+.subtitle{color:#5f7a8a;font-size:1.1em;margin-bottom:30px;letter-spacing:1px}
+.btn{font-family:'Orbitron',sans-serif;font-size:1em;padding:12px 40px;margin:8px;border:2px solid #00ccff;background:transparent;color:#00ccff;cursor:pointer;letter-spacing:2px;transition:all 0.3s;text-transform:uppercase;min-width:220px}
+.btn:hover{background:#00ccff;color:#0a0e17;box-shadow:0 0 20px rgba(0,204,255,0.4)}
+.btn.danger{border-color:#ff3344;color:#ff3344}
+.btn.danger:hover{background:#ff3344;color:#0a0e17;box-shadow:0 0 20px rgba(255,51,68,0.4)}
+.btn.success{border-color:#00ff88;color:#00ff88}
+.btn.success:hover{background:#00ff88;color:#0a0e17;box-shadow:0 0 20px rgba(0,255,136,0.4)}
+.btn:disabled{opacity:0.3;cursor:not-allowed;pointer-events:none}
+#level-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:20px;max-width:600px}
+.level-btn{font-family:'Orbitron',sans-serif;font-size:0.9em;padding:15px 10px;border:2px solid #2a3040;background:#111827;color:#c8d6e5;cursor:pointer;transition:all 0.3s;text-align:center;min-width:90px}
+.level-btn:hover:not(.locked){border-color:#00ccff;box-shadow:0 0 15px rgba(0,204,255,0.3)}
+.level-btn.locked{opacity:0.3;cursor:not-allowed}
+.level-btn.completed{border-color:#00ff88;color:#00ff88}
+.level-btn.current{border-color:#ffdd44;color:#ffdd44}
+.level-num{font-size:1.4em;font-weight:700;display:block}
+.level-name{font-size:0.7em;opacity:0.7;display:block;margin-top:4px}
+#upgrades-grid{display:flex;flex-direction:column;gap:12px;margin:20px;max-width:550px;width:90%}
+.upgrade-row{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border:1px solid #2a3040;background:#111827}
+.upgrade-info{flex:1}
+.upgrade-name{font-family:'Orbitron',sans-serif;font-size:0.9em;color:#00ccff;margin-bottom:4px}
+.upgrade-desc{font-size:0.8em;color:#5f7a8a}
+.upgrade-tier{display:flex;gap:4px;margin-top:6px}
+.upgrade-pip{width:20px;height:6px;background:#2a3040;border-radius:2px}
+.upgrade-pip.filled{background:#00ff88}
+.upgrade-btn{font-family:'Orbitron',sans-serif;font-size:0.75em;padding:8px 16px;border:1px solid #ffdd44;background:transparent;color:#ffdd44;cursor:pointer;transition:all 0.3s;white-space:nowrap}
+.upgrade-btn:hover:not(:disabled){background:#ffdd44;color:#0a0e17}
+.upgrade-btn:disabled{opacity:0.3;cursor:not-allowed}
+.credits-display{font-family:'Orbitron',sans-serif;font-size:1.2em;color:#ffdd44;margin:10px 0;text-shadow:0 0 10px rgba(255,221,68,0.3)}
+#game-screen{position:absolute;top:0;left:0;width:100%;height:100%;display:none;z-index:5;background:#0a0e17}
+#game-screen.active{display:flex;align-items:center;justify-content:center}
+canvas{display:block;image-rendering:pixelated}
+#hud{position:absolute;top:0;left:0;width:100%;padding:8px 16px;display:flex;justify-content:space-between;align-items:center;pointer-events:none;z-index:6;font-family:'Orbitron',sans-serif}
+.hud-left,.hud-right{display:flex;align-items:center;gap:16px}
+.hud-label{font-size:0.7em;color:#5f7a8a;letter-spacing:1px}
+.hud-value{font-size:1em;color:#c8d6e5}
+.hud-value.danger{color:#ff3344}
+.hud-value.success{color:#00ff88}
+.stamina-bar{width:80px;height:6px;background:#2a3040;border-radius:3px;overflow:hidden}
+.stamina-fill{height:100%;background:#00ccff;transition:width 0.1s;border-radius:3px}
+.overlay{position:absolute;top:0;left:0;width:100%;height:100%;display:none;flex-direction:column;align-items:center;justify-content:center;z-index:20;background:rgba(10,14,23,0.92)}
+.overlay.active{display:flex}
+.overlay h2{margin-bottom:10px}
+.overlay .subtitle{margin-bottom:20px}
+.reward-line{font-size:1em;margin:4px 0;color:#c8d6e5}
+.reward-line .highlight{color:#ffdd44;font-weight:700}
+.reward-line .bonus{color:#00ff88;font-size:0.85em}
+.controls-hint{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);font-size:0.75em;color:#3a4555;letter-spacing:1px;z-index:6;pointer-events:none;font-family:'Rajdhani',sans-serif}
+#stats-content{max-width:500px;width:90%;margin:20px}
+.stat-row{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #1a2030}
+.stat-label{color:#5f7a8a}
+.stat-value{color:#c8d6e5;font-weight:700}
+.back-link{color:#5f7a8a;cursor:pointer;font-size:0.9em;margin-top:20px;text-decoration:underline;transition:color 0.3s}
+.back-link:hover{color:#00ccff}
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- Main Menu -->
+  <div id="menu-screen" class="screen active">
+    <h1>SHADOW OPS</h1>
+    <div class="subtitle">I N F I L T R A T I O N</div>
+    <button class="btn" onclick="showLevelSelect()">MISSIONS</button>
+    <button class="btn" onclick="showUpgrades()">UPGRADES</button>
+    <button class="btn" onclick="showStats()">INTEL</button>
+  </div>
+
+  <!-- Level Select -->
+  <div id="level-select-screen" class="screen">
+    <h2>MISSION SELECT</h2>
+    <div id="level-grid"></div>
+    <div class="back-link" onclick="showMenu()">← BACK</div>
+  </div>
+
+  <!-- Upgrades -->
+  <div id="upgrades-screen" class="screen">
+    <h2>UPGRADES</h2>
+    <div class="credits-display" id="credits-display"></div>
+    <div id="upgrades-grid"></div>
+    <div class="back-link" onclick="showMenu()">← BACK</div>
+  </div>
+
+  <!-- Stats -->
+  <div id="stats-screen" class="screen">
+    <h2>INTEL REPORT</h2>
+    <div id="stats-content"></div>
+    <div class="back-link" onclick="showMenu()">← BACK</div>
+  </div>
+
+  <!-- Game -->
+  <div id="game-screen">
+    <canvas id="gameCanvas"></canvas>
+    <div id="hud">
+      <div class="hud-left">
+        <div><span class="hud-label">LEVEL</span><br><span class="hud-value" id="hud-level">1</span></div>
+        <div><span class="hud-label">TIME</span><br><span class="hud-value" id="hud-time">0.0</span></div>
+      </div>
+      <div class="hud-right">
+        <div><span class="hud-label">STAMINA</span><br><div class="stamina-bar"><div class="stamina-fill" id="stamina-fill"></div></div></div>
+        <div><span class="hud-label">STATUS</span><br><span class="hud-value" id="hud-status">HIDDEN</span></div>
+      </div>
+    </div>
+    <div class="controls-hint">WASD / ARROWS — MOVE &nbsp;&nbsp; SHIFT — SPRINT &nbsp;&nbsp; ESC — ABORT</div>
+  </div>
+
+  <!-- Game Over Overlay -->
+  <div id="game-over-overlay" class="overlay">
+    <h2 style="color:#ff3344">DETECTED</h2>
+    <div class="subtitle">Mission Failed</div>
+    <button class="btn danger" onclick="retryLevel()">RETRY</button>
+    <button class="btn" onclick="showLevelSelect()">ABORT</button>
+  </div>
+
+  <!-- Level Complete Overlay -->
+  <div id="level-complete-overlay" class="overlay">
+    <h2 style="color:#00ff88">MISSION COMPLETE</h2>
+    <div id="level-rewards"></div>
+    <button class="btn success" onclick="nextLevel()">NEXT MISSION</button>
+    <button class="btn" onclick="showLevelSelect()">MISSIONS</button>
+  </div>
+</div>
+
+<script>
+'use strict';
+
+// ==================== CONSTANTS ====================
+const COLS = 30;
+const ROWS = 20;
+const TILE = 32;
+const CANVAS_W = COLS * TILE;
+const CANVAS_H = ROWS * TILE;
+const PLAYER_RADIUS = 0.3;
+const PLAYER_BASE_SPEED = 3.5;
+const SPRINT_MULTIPLIER = 1.6;
+const SPRINT_VISION_PENALTY = 0.3;
+const BASE_STAMINA = 2;
+const STAMINA_REGEN = 0.8;
+const ENEMY_TURN_SPEED = 8;
+const DETECTION_GRACE_BASE = 0;
+const DETECTION_GRACE_PER_TIER = 0.5;
+const VISION_RAYS = 60;
+const VISION_STEP = 0.15;
+
+// ==================== AUDIO ====================
+let audioCtx;
+function initAudio() {
+  if (audioCtx) return;
+  try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch(e) {}
+}
+function tone(freq, dur, type, vol) {
+  if (!audioCtx) return;
+  try {
+    const o = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    o.type = type || 'square';
+    o.frequency.setValueAtTime(freq, audioCtx.currentTime);
+    g.gain.setValueAtTime(vol || 0.05, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(); o.stop(audioCtx.currentTime + dur);
+  } catch(e) {}
+}
+const sfx = {
+  detected() { tone(200, 0.3, 'sawtooth', 0.08); setTimeout(() => tone(100, 0.4, 'sawtooth', 0.06), 150); },
+  complete() { [523,659,784,1047].forEach((f,i) => setTimeout(() => tone(f, 0.2, 'sine', 0.06), i*100)); },
+  click() { tone(800, 0.05, 'square', 0.03); },
+  upgrade() { tone(660, 0.1, 'sine', 0.05); setTimeout(() => tone(880, 0.15, 'sine', 0.04), 80); },
+  step() { tone(150 + Math.random()*50, 0.04, 'square', 0.01); },
+  alert() { tone(440, 0.15, 'square', 0.04); }
+};
+
+// ==================== SAVE SYSTEM ====================
+const DEFAULT_SAVE = {
+  credits: 0,
+  upgrades: { agility: 0, shadow: 0, endurance: 0, intuition: 0, resilience: 0 },
+  levels: Array(10).fill(null), // null = locked, { completed: true, bestTime: number, alerts: number } 
+  totalDeaths: 0,
+  totalDetections: 0,
+  totalCompletions: 0
+};
+
+let saveData;
+function loadGame() {
+  try {
+    const raw = localStorage.getItem('shadowops_save');
+    if (raw) {
+      saveData = JSON.parse(raw);
+      // Ensure all fields exist
+      if (!saveData.upgrades) saveData.upgrades = { ...DEFAULT_SAVE.upgrades };
+      if (!saveData.levels) saveData.levels = Array(10).fill(null);
+      if (saveData.levels.length < 10) saveData.levels = [...saveData.levels, ...Array(10 - saveData.levels.length).fill(null)];
+      if (saveData.totalDeaths === undefined) saveData.totalDeaths = 0;
+      if (saveData.totalDetections === undefined) saveData.totalDetections = 0;
+      if (saveData.totalCompletions === undefined) saveData.totalCompletions = 0;
+    } else {
+      saveData = JSON.parse(JSON.stringify(DEFAULT_SAVE));
+      saveData.levels[0] = { completed: false, bestTime: Infinity, alerts: 0 }; // Level 1 unlocked
+    }
+  } catch(e) {
+    saveData = JSON.parse(JSON.stringify(DEFAULT_SAVE));
+    saveData.levels[0] = { completed: false, bestTime: Infinity, alerts: 0 };
+  }
+}
+function saveGame() {
+  try { localStorage.setItem('shadowops_save', JSON.stringify(saveData)); } catch(e) {}
+}
+
+// ==================== UPGRADE DEFINITIONS ====================
+const UPGRADES = {
+  agility: {
+    name: 'AGILITY',
+    desc: '+10% move speed per tier',
+    maxTier: 5,
+    costs: [100, 200, 400, 800, 1600]
+  },
+  shadow: {
+    name: 'SHADOW',
+    desc: '-8% enemy vision range per tier',
+    maxTier: 5,
+    costs: [150, 300, 600, 1200, 2400]
+  },
+  endurance: {
+    name: 'ENDURANCE',
+    desc: '+1s sprint duration per tier',
+    maxTier: 3,
+    costs: [200, 500, 1000]
+  },
+  intuition: {
+    name: 'INTUITION',
+    desc: 'Show enemy patrol paths',
+    maxTier: 3,
+    costs: [300, 700, 1500]
+  },
+  resilience: {
+    name: 'RESILIENCE',
+    desc: '+0.5s grace period on detection',
+    maxTier: 3,
+    costs: [300, 600, 1200]
+  }
+};
+
+function getUpgradeBonus(key) {
+  return saveData.upgrades[key] || 0;
+}
+function getUpgradeCost(key) {
+  const tier = getUpgradeBonus(key);
+  const costs = UPGRADES[key].costs;
+  if (tier >= costs.length) return Infinity;
+  return costs[tier];
+}
+function purchaseUpgrade(key) {
+  const cost = getUpgradeCost(key);
+  if (saveData.credits >= cost && getUpgradeBonus(key) < UPGRADES[key].maxTier) {
+    saveData.credits -= cost;
+    saveData.upgrades[key]++;
+    saveGame();
+    sfx.upgrade();
+    return true;
+  }
+  return false;
+}
+
+// ==================== LEVEL DEFINITIONS ====================
+const LEVELS = [
+  // Level 1: First Steps
+  {
+    name: 'First Steps',
+    walls: [
+      {x:14, y:1, w:1, h:7},
+      {x:14, y:13, w:1, h:6}
+    ],
+    obstacles: [],
+    playerStart: {x:2, y:10},
+    exit: {x:27, y:10},
+    enemies: [
+      {path:[{x:7,y:10},{x:21,y:10}], speed:1.5, visionRange:4.5, visionAngle:1.1}
+    ],
+    par: 20,
+    reward: 100
+  },
+  // Level 2: Double Trouble
+  {
+    name: 'Double Trouble',
+    walls: [
+      {x:10, y:1, w:1, h:5},
+      {x:10, y:10, w:1, h:9},
+      {x:19, y:1, w:1, h:10},
+      {x:19, y:15, w:1, h:4}
+    ],
+    obstacles: [],
+    playerStart: {x:2, y:7},
+    exit: {x:27, y:13},
+    enemies: [
+      {path:[{x:4,y:7},{x:16,y:7}], speed:1.5, visionRange:4, visionAngle:1.1},
+      {path:[{x:13,y:13},{x:26,y:13}], speed:1.5, visionRange:4, visionAngle:1.1}
+    ],
+    par: 25,
+    reward: 150
+  },
+  // Level 3: The Office
+  {
+    name: 'The Office',
+    walls: [
+      {x:7, y:1, w:1, h:4},
+      {x:7, y:15, w:1, h:4},
+      {x:22, y:1, w:1, h:4},
+      {x:22, y:15, w:1, h:4}
+    ],
+    obstacles: [
+      {x:10,y:5},{x:10,y:10},{x:10,y:14},
+      {x:14,y:3},{x:14,y:8},{x:14,y:16},
+      {x:19,y:5},{x:19,y:10},{x:19,y:14},
+      {x:6,y:10},{x:23,y:10}
+    ],
+    playerStart: {x:2, y:10},
+    exit: {x:27, y:10},
+    enemies: [
+      {path:[{x:5,y:5},{x:5,y:15}], speed:1.5, visionRange:4, visionAngle:1.2},
+      {path:[{x:24,y:15},{x:24,y:5}], speed:1.5, visionRange:4, visionAngle:1.2}
+    ],
+    par: 25,
+    reward: 200
+  },
+  // Level 4: Warehouse
+  {
+    name: 'Warehouse',
+    walls: [
+      {x:8, y:1, w:1, h:5},
+      {x:8, y:14, w:1, h:5},
+      {x:20, y:1, w:1, h:5},
+      {x:20, y:14, w:1, h:5}
+    ],
+    obstacles: [
+      {x:5,y:8},{x:5,y:11},{x:6,y:9},{x:6,y:10},
+      {x:23,y:8},{x:23,y:11},{x:24,y:9},{x:24,y:10},
+      {x:11,y:4},{x:18,y:4},{x:11,y:15},{x:18,y:15},
+      {x:14,y:7},{x:14,y:12},{x:15,y:7},{x:15,y:12}
+    ],
+    playerStart: {x:2, y:2},
+    exit: {x:27, y:17},
+    enemies: [
+      {path:[{x:4,y:5},{x:4,y:15}], speed:1.8, visionRange:4.5, visionAngle:1.1},
+      {path:[{x:14,y:3},{x:14,y:6}], speed:1.5, visionRange:4, visionAngle:1.2},
+      {path:[{x:14,y:13},{x:14,y:17}], speed:1.5, visionRange:4, visionAngle:1.2},
+      {path:[{x:25,y:15},{x:25,y:5}], speed:1.8, visionRange:4.5, visionAngle:1.1}
+    ],
+    par: 30,
+    reward: 250
+  },
+  // Level 5: Check Point
+  {
+    name: 'Check Point',
+    walls: [
+      {x:1, y:5, w:10, h:1},
+      {x:1, y:14, w:10, h:1},
+      {x:19, y:5, w:10, h:1},
+      {x:19, y:14, w:10, h:1},
+      {x:13, y:1, w:1, h:5},
+      {x:13, y:14, w:1, h:5},
+      {x:16, y:1, w:1, h:5},
+      {x:16, y:14, w:1, h:5}
+    ],
+    obstacles: [
+      {x:14,y:6},{x:14,y:7},{x:14,y:12},{x:14,y:13},
+      {x:15,y:6},{x:15,y:7},{x:15,y:12},{x:15,y:13}
+    ],
+    playerStart: {x:2, y:10},
+    exit: {x:27, y:10},
+    enemies: [
+      {path:[{x:4,y:8},{x:4,y:12}], speed:1.5, visionRange:4, visionAngle:1.2},
+      {path:[{x:25,y:8},{x:25,y:12}], speed:1.5, visionRange:4, visionAngle:1.2},
+      {path:[{x:11,y:10},{x:18,y:10}], speed:2.0, visionRange:5, visionAngle:1.0}
+    ],
+    par: 30,
+    reward: 300
+  },
+  // Level 6: The Compound
+  {
+    name: 'The Compound',
+    walls: [
+      {x:9, y:1, w:1, h:6},
+      {x:9, y:13, w:1, h:6},
+      {x:19, y:1, w:1, h:6},
+      {x:19, y:13, w:1, h:6},
+      {x:9, y:8, w:4, h:1},
+      {x:16, y:8, w:4, h:1},
+      {x:9, y:11, w:4, h:1},
+      {x:16, y:11, w:4, h:1}
+    ],
+    obstacles: [
+      {x:5,y:4},{x:5,y:15},{x:15,y:4},{x:15,y:15},
+      {x:25,y:4},{x:25,y:15},{x:15,y:9},{x:15,y:10}
+    ],
+    playerStart: {x:2, y:2},
+    exit: {x:27, y:17},
+    enemies: [
+      {path:[{x:4,y:2},{x:4,y:17}], speed:1.8, visionRange:4.5, visionAngle:1.1},
+      {path:[{x:14,y:2},{x:14,y:7}], speed:1.5, visionRange:4, visionAngle:1.2},
+      {path:[{x:14,y:13},{x:14,y:18}], speed:1.5, visionRange:4, visionAngle:1.2},
+      {path:[{x:24,y:17},{x:24,y:2}], speed:1.8, visionRange:4.5, visionAngle:1.1}
+    ],
+    par: 35,
+    reward: 400
+  },
+  // Level 7: Labyrinth
+  {
+    name: 'Labyrinth',
+    walls: [
+      {x:4, y:1, w:1, h:8},
+      {x:4, y:14, w:1, h:5},
+      {x:8, y:1, w:1, h:4},
+      {x:8, y:10, w:1, h:9},
+      {x:12, y:1, w:1, h:6},
+      {x:12, y:12, w:1, h:7},
+      {x:16, y:1, w:1, h:8},
+      {x:16, y:14, w:1, h:5},
+      {x:20, y:1, w:1, h:4},
+      {x:20, y:10, w:1, h:9},
+      {x:24, y:1, w:1, h:6},
+      {x:24, y:12, w:1, h:7}
+    ],
+    obstacles: [],
+    playerStart: {x:2, y:10},
+    exit: {x:27, y:10},
+    enemies: [
+      {path:[{x:2,y:5},{x:2,y:15}], speed:2.2, visionRange:4, visionAngle:1.2},
+      {path:[{x:6,y:3},{x:6,y:17}], speed:2.2, visionRange:4, visionAngle:1.2},
+      {path:[{x:10,y:17},{x:10,y:3}], speed:2.2, visionRange:4, visionAngle:1.2},
+      {path:[{x:18,y:3},{x:18,y:17}], speed:2.2, visionRange:4, visionAngle:1.2}
+    ],
+    par: 40,
+    reward: 500
+  },
+  // Level 8: Open Ground
+  {
+    name: 'Open Ground',
+    walls: [
+      {x:14, y:1, w:1, h:4},
+      {x:14, y:15, w:1, h:4},
+      {x:15, y:1, w:1, h:4},
+      {x:15, y:15, w:1, h:4}
+    ],
+    obstacles: [
+      {x:5,y:5},{x:5,y:10},{x:5,y:15},
+      {x:10,y:3},{x:10,y:8},{x:10,y:13},{x:10,y:17},
+      {x:19,y:3},{x:19,y:8},{x:19,y:13},{x:19,y:17},
+      {x:24,y:5},{x:24,y:10},{x:24,y:15}
+    ],
+    playerStart: {x:2, y:10},
+    exit: {x:27, y:10},
+    enemies: [
+      {path:[{x:3,y:3},{x:3,y:17}], speed:1.8, visionRange:5.5, visionAngle:1.4},
+      {path:[{x:8,y:17},{x:8,y:3}], speed:1.8, visionRange:5.5, visionAngle:1.4},
+      {path:[{x:14,y:6},{x:14,y:14}], speed:2.0, visionRange:5, visionAngle:1.3},
+      {path:[{x:21,y:3},{x:21,y:17}], speed:1.8, visionRange:5.5, visionAngle:1.4},
+      {path:[{x:26,y:17},{x:26,y:3}], speed:1.8, visionRange:5.5, visionAngle:1.4}
+    ],
+    par: 35,
+    reward: 650
+  },
+  // Level 9: High Security
+  {
+    name: 'High Security',
+    walls: [
+      {x:6, y:1, w:1, h:3},
+      {x:6, y:7, w:1, h:3},
+      {x:6, y:13, w:1, h:6},
+      {x:12, y:1, w:1, h:3},
+      {x:12, y:7, w:1, h:3},
+      {x:12, y:13, w:1, h:6},
+      {x:18, y:1, w:1, h:3},
+      {x:18, y:7, w:1, h:3},
+      {x:18, y:13, w:1, h:6},
+      {x:24, y:1, w:1, h:3},
+      {x:24, y:7, w:1, h:3},
+      {x:24, y:13, w:1, h:6}
+    ],
+    obstacles: [
+      {x:4,y:6},{x:4,y:12},{x:10,y:5},{x:10,y:11},{x:10,y:17},
+      {x:16,y:5},{x:16,y:11},{x:16,y:17},{x:22,y:5},{x:22,y:11},{x:22,y:17},
+      {x:27,y:6},{x:27,y:12}
+    ],
+    playerStart: {x:2, y:2},
+    exit: {x:27, y:17},
+    enemies: [
+      {path:[{x:3,y:2},{x:3,y:18}], speed:2.0, visionRange:5, visionAngle:1.2},
+      {path:[{x:9,y:18},{x:9,y:2}], speed:2.0, visionRange:5, visionAngle:1.2},
+      {path:[{x:15,y:2},{x:15,y:18}], speed:2.0, visionRange:5, visionAngle:1.2},
+      {path:[{x:21,y:18},{x:21,y:2}], speed:2.0, visionRange:5, visionAngle:1.2},
+      {path:[{x:1,y:5},{x:28,y:5}], speed:2.5, visionRange:5.5, visionAngle:1.1},
+      {path:[{x:28,y:12},{x:1,y:12}], speed:2.0, visionRange:5, visionAngle:1.2}
+    ],
+    par: 45,
+    reward: 800
+  },
+  // Level 10: The Gauntlet
+  {
+    name: 'The Gauntlet',
+    walls: [
+      {x:5, y:1, w:1, h:4},
+      {x:5, y:9, w:1, h:3},
+      {x:5, y:16, w:1, h:3},
+      {x:10, y:1, w:1, h:3},
+      {x:10, y:7, w:1, h:3},
+      {x:10, y:13, w:1, h:3},
+      {x:10, y:17, w:1, h:2},
+      {x:15, y:1, w:1, h:4},
+      {x:15, y:9, w:1, h:3},
+      {x:15, y:16, w:1, h:3},
+      {x:20, y:1, w:1, h:3},
+      {x:20, y:7, w:1, h:3},
+      {x:20, y:13, w:1, h:3},
+      {x:20, y:17, w:1, h:2},
+      {x:25, y:1, w:1, h:4},
+      {x:25, y:9, w:1, h:3},
+      {x:25, y:16, w:1, h:3}
+    ],
+    obstacles: [
+      {x:7,y:5},{x:7,y:12},{x:7,y:15},
+      {x:12,y:4},{x:12,y:11},{x:12,y:16},
+      {x:17,y:5},{x:17,y:12},{x:17,y:15},
+      {x:22,y:4},{x:22,y:11},{x:22,y:16},
+      {x:27,y:6},{x:27,y:10},{x:27,y:14}
+    ],
+    playerStart: {x:2, y:10},
+    exit: {x:27, y:10},
+    enemies: [
+      {path:[{x:3,y:2},{x:3,y:18}], speed:2.2, visionRange:5, visionAngle:1.2},
+      {path:[{x:8,y:18},{x:8,y:2}], speed:2.2, visionRange:5, visionAngle:1.2},
+      {path:[{x:13,y:2},{x:13,y:18}], speed:2.5, visionRange:5.5, visionAngle:1.1},
+      {path:[{x:18,y:18},{x:18,y:2}], speed:2.2, visionRange:5, visionAngle:1.2},
+      {path:[{x:23,y:2},{x:23,y:18}], speed:2.2, visionRange:5, visionAngle:1.2},
+      {path:[{x:1,y:5},{x:28,y:5}], speed:2.5, visionRange:5.5, visionAngle:1.0},
+      {path:[{x:28,y:12},{x:1,y:12}], speed:2.5, visionRange:5.5, visionAngle:1.0},
+      {path:[{x:14,y:6},{x:14,y:15}], speed:2.0, visionRange:5, visionAngle:1.3}
+    ],
+    par: 60,
+    reward: 1000
+  }
+];
+
+// ==================== GAME STATE ====================
+let gameState = 'menu'; // menu, playing, paused, gameover, levelcomplete
+let currentLevelIndex = 0;
+let grid = [];
+let player = { x: 0, y: 0, stamina: BASE_STAMINA, maxStamina: BASE_STAMINA, stepTimer: 0 };
+let enemies = [];
+let levelTimer = 0;
+let detected = false;
+let detectionTimer = 0;
+let graceTimer = 0;
+let alertCount = 0;
+let lastTime = 0;
+let animFrame = 0;
+let screenFlash = 0;
+let screenFlashColor = '';
+let exitPulse = 0;
+
+// ==================== CANVAS SETUP ====================
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+let canvasScale = 1;
+let canvasOffsetX = 0;
+let canvasOffsetY = 0;
+
+function resizeCanvas() {
+  canvas.width = CANVAS_W;
+  canvas.height = CANVAS_H;
+  const container = document.getElementById('game-screen');
+  const cw = container.clientWidth;
+  const ch = container.clientHeight;
+  const scale = Math.min(cw / CANVAS_W, ch / CANVAS_H);
+  canvasScale = scale;
+  canvas.style.width = (CANVAS_W * scale) + 'px';
+  canvas.style.height = (CANVAS_H * scale) + 'px';
+  canvasOffsetX = (cw - CANVAS_W * scale) / 2;
+  canvasOffsetY = (ch - CANVAS_H * scale) / 2;
+  canvas.style.marginLeft = canvasOffsetX + 'px';
+  canvas.style.marginTop = canvasOffsetY + 'px';
+}
+window.addEventListener('resize', resizeCanvas);
+
+// ==================== INPUT ====================
+const keys = {};
+document.addEventListener('keydown', e => {
+  keys[e.code] = true;
+  if (e.code === 'Escape' && gameState === 'playing') {
+    showLevelSelect();
+  }
+  initAudio();
+});
+document.addEventListener('keyup', e => { keys[e.code] = false; });
+
+// ==================== GRID BUILDING ====================
+function buildGrid(level) {
+  const g = [];
+  for (let y = 0; y < ROWS; y++) {
+    g[y] = [];
+    for (let x = 0; x < COLS; x++) {
+      // Border walls
+      if (y === 0 || y === ROWS - 1 || x === 0 || x === COLS - 1) {
+        g[y][x] = 1;
+      } else {
+        g[y][x] = 0;
+      }
+    }
+  }
+  // Internal walls
+  for (const w of level.walls) {
+    for (let y = w.y; y < w.y + w.h && y < ROWS; y++) {
+      for (let x = w.x; x < w.x + w.w && x < COLS; x++) {
+        if (y >= 0 && y < ROWS && x >= 0 && x < COLS) {
+          g[y][x] = 1;
+        }
+      }
+    }
+  }
+  // Obstacles
+  for (const o of level.obstacles) {
+    if (o.y >= 0 && o.y < ROWS && o.x >= 0 && o.x < COLS) {
+      g[o.y][o.x] = 2;
+    }
+  }
+  // Clear player start and exit
+  const ps = level.playerStart;
+  const ex = level.exit;
+  g[ps.y][ps.x] = 0;
+  g[ex.y][ex.x] = 0;
+  // Clear enemy path positions
+  for (const enemy of level.enemies) {
+    for (const p of enemy.path) {
+      if (p.y >= 0 && p.y < ROWS && p.x >= 0 && p.x < COLS) {
+        g[p.y][p.x] = 0;
+      }
+    }
+  }
+  return g;
+}
+
+// ==================== COLLISION ====================
+function isWall(x, y) {
+  const tx = Math.floor(x);
+  const ty = Math.floor(y);
+  if (tx < 0 || tx >= COLS || ty < 0 || ty >= ROWS) return true;
+  return grid[ty][tx] === 1 || grid[ty][tx] === 2;
+}
+
+function canMoveTo(x, y) {
+  const r = PLAYER_RADIUS;
+  // Check all four corners of bounding box
+  if (isWall(x - r, y - r)) return false;
+  if (isWall(x + r, y - r)) return false;
+  if (isWall(x - r, y + r)) return false;
+  if (isWall(x + r, y + r)) return false;
+  return true;
+}
+
+// ==================== PLAYER LOGIC ====================
+function updatePlayer(dt) {
+  if (gameState !== 'playing') return;
+
+  let dx = 0, dy = 0;
+  if (keys['ArrowUp'] || keys['KeyW']) dy -= 1;
+  if (keys['ArrowDown'] || keys['KeyS']) dy += 1;
+  if (keys['ArrowLeft'] || keys['KeyA']) dx -= 1;
+  if (keys['ArrowRight'] || keys['KeyD']) dx += 1;
+
+  // Normalize diagonal
+  if (dx !== 0 && dy !== 0) {
+    dx *= 0.7071;
+    dy *= 0.7071;
+  }
+
+  // Speed with upgrades
+  const agilityBonus = 1 + getUpgradeBonus('agility') * 0.1;
+  const baseSpeed = PLAYER_BASE_SPEED * agilityBonus;
+  const sprinting = (keys['ShiftLeft'] || keys['ShiftRight']) && player.stamina > 0 && (dx !== 0 || dy !== 0);
+  const speed = sprinting ? baseSpeed * SPRINT_MULTIPLIER : baseSpeed;
+
+  // Stamina management
+  const enduranceBonus = getUpgradeBonus('endurance');
+  player.maxStamina = BASE_STAMINA + enduranceBonus;
+  if (sprinting) {
+    player.stamina -= dt;
+    if (player.stamina < 0) player.stamina = 0;
+  } else {
+    player.stamina = Math.min(player.maxStamina, player.stamina + STAMINA_REGEN * dt);
+  }
+
+  // Movement with wall sliding (separate X and Y)
+  const newX = player.x + dx * speed * dt;
+  const newY = player.y + dy * speed * dt;
+
+  if (canMoveTo(newX, player.y)) {
+    player.x = newX;
+  }
+  if (canMoveTo(player.x, newY)) {
+    player.y = newY;
+  }
+
+  // Footstep sounds
+  if (dx !== 0 || dy !== 0) {
+    player.stepTimer -= dt;
+    if (player.stepTimer <= 0) {
+      player.stepTimer = sprinting ? 0.2 : 0.35;
+      sfx.step();
+    }
+  }
+
+  // Check exit
+  const exitDist = Math.sqrt((player.x - (LEVELS[currentLevelIndex].exit.x + 0.5)) ** 2 + (player.y - (LEVELS[currentLevelIndex].exit.y + 0.5)) ** 2);
+  if (exitDist < 0.6) {
+    completeLevel();
+  }
+}
+
+// ==================== ENEMY AI ====================
+function initEnemies(level) {
+  enemies = level.enemies.map(e => ({
+    x: e.path[0].x + 0.5,
+    y: e.path[0].y + 0.5,
+    path: e.path.map(p => ({x: p.x + 0.5, y: p.y + 0.5})),
+    pathIndex: 0,
+    pathDirection: 1,
+    speed: e.speed,
+    visionRange: e.visionRange,
+    visionAngle: e.visionAngle,
+    facing: 0,
+    targetFacing: 0,
+    alertLevel: 0 // 0=calm, 1=suspicious, 2=detected
+  }));
+  // Set initial facing
+  for (const enemy of enemies) {
+    if (enemy.path.length > 1) {
+      const next = enemy.path[1];
+      enemy.facing = Math.atan2(next.y - enemy.y, next.x - enemy.x);
+      enemy.targetFacing = enemy.facing;
+    }
+  }
+}
+
+function updateEnemies(dt) {
+  if (gameState !== 'playing') return;
+
+  for (const enemy of enemies) {
+    if (enemy.path.length < 2) continue;
+
+    const target = enemy.path[enemy.pathIndex];
+    const dx = target.x - enemy.x;
+    const dy = target.y - enemy.y;
+    const dist = Math.sqrt(dx * dx + dy * dy);
+
+    if (dist < 0.1) {
+      // Reached waypoint, move to next
+      if (enemy.pathDirection === 1) {
+        if (enemy.pathIndex < enemy.path.length - 1) {
+          enemy.pathIndex++;
+        } else {
+          enemy.pathDirection = -1;
+          enemy.pathIndex--;
+        }
+      } else {
+        if (enemy.pathIndex > 0) {
+          enemy.pathIndex--;
+        } else {
+          enemy.pathDirection = 1;
+          enemy.pathIndex++;
+        }
+      }
+      // Update target facing
+      const nextTarget = enemy.path[enemy.pathIndex];
+      enemy.targetFacing = Math.atan2(nextTarget.y - enemy.y, nextTarget.x - enemy.x);
+    } else {
+      // Move toward target
+      const moveSpeed = enemy.speed * dt;
+      const moveDist = Math.min(moveSpeed, dist);
+      enemy.x += (dx / dist) * moveDist;
+      enemy.y += (dy / dist) * moveDist;
+      enemy.targetFacing = Math.atan2(dy, dx);
+    }
+
+    // Smooth facing transition
+    let angleDiff = enemy.targetFacing - enemy.facing;
+    while (angleDiff > Math.PI) angleDiff -= 2 * Math.PI;
+    while (angleDiff < -Math.PI) angleDiff += 2 * Math.PI;
+    enemy.facing += angleDiff * Math.min(1, ENEMY_TURN_SPEED * dt);
+  }
+}
+
+// ==================== DETECTION ====================
+function hasLineOfSight(x1, y1, x2, y2) {
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  const dist = Math.sqrt(dx * dx + dy * dy);
+  const steps = Math.ceil(dist / VISION_STEP);
+  if (steps === 0) return true;
+
+  for (let i = 1; i < steps; i++) {
+    const t = i / steps;
+    const cx = x1 + dx * t;
+    const cy = y1 + dy * t;
+    const tx = Math.floor(cx);
+    const ty = Math.floor(cy);
+    if (tx < 0 || tx >= COLS || ty < 0 || ty >= ROWS) return false;
+    if (grid[ty][tx] === 1 || grid[ty][tx] === 2) return false;
+  }
+  return true;
+}
+
+function checkDetection(dt) {
+  if (gameState !== 'playing') return;
+
+  const shadowBonus = getUpgradeBonus('shadow');
+  const resilienceBonus = getUpgradeBonus('resilience');
+  const graceDuration = DETECTION_GRACE_BASE + resilienceBonus * DETECTION_GRACE_PER_TIER;
+  const sprinting = (keys['ShiftLeft'] || keys['ShiftRight']) && player.stamina > 0;
+  const visionPenalty = sprinting ? SPRINT_VISION_PENALTY : 0;
+
+  let anyDetected = false;
+
+  for (const enemy of enemies) {
+    const dx = player.x - enemy.x;
+    const dy = player.y - enemy.y;
+    const dist = Math.sqrt(dx * dx + dy * dy);
+
+    // Effective vision range with upgrades
+    const effectiveRange = enemy.visionRange * (1 - shadowBonus * 0.08) * (1 + visionPenalty);
+
+    // Check range
+    if (dist > effectiveRange) {
+      enemy.alertLevel = 0;
+      continue;
+    }
+
+    // Check angle
+    const angleToPlayer = Math.atan2(dy, dx);
+    let angleDiff = angleToPlayer - enemy.facing;
+    while (angleDiff > Math.PI) angleDiff -= 2 * Math.PI;
+    while (angleDiff < -Math.PI) angleDiff += 2 * Math.PI;
+
+    if (Math.abs(angleDiff) > enemy.visionAngle / 2) {
+      enemy.alertLevel = 0;
+      continue;
+    }
+
+    // Check line of sight
+    if (!hasLineOfSight(enemy.x, enemy.y, player.x, player.y)) {
+      enemy.alertLevel = 0;
+      continue;
+    }
+
+    // Player is in vision cone with line of sight!
+    enemy.alertLevel = 2;
+    anyDetected = true;
+  }
+
+  if (anyDetected) {
+    if (!detected) {
+      detected = true;
+      detectionTimer = 0;
+      sfx.alert();
+    }
+    detectionTimer += dt;
+    graceTimer += dt;
+
+    if (graceDuration > 0 && graceTimer < graceDuration) {
+      // In grace period - flash screen
+      screenFlash = 0.3;
+      screenFlashColor = 'rgba(255,51,68,0.3)';
+    } else if (graceDuration === 0 || graceTimer >= graceDuration) {
+      // No grace or grace expired - game over
+      gameOver();
+    }
+  } else {
+    if (detected) {
+      // Player escaped vision cone during grace period
+      detected = false;
+      graceTimer = 0;
+      alertCount++;
+    }
+    detectionTimer = 0;
+  }
+}
+
+// ==================== VISION CONE RAYCASTING ====================
+function getVisiblePolygon(enemy) {
+  const shadowBonus = getUpgradeBonus('shadow');
+  const sprinting = (keys['ShiftLeft'] || keys['ShiftRight']) && player.stamina > 0;
+  const visionPenalty = sprinting ? SPRINT_VISION_PENALTY : 0;
+  const effectiveRange = enemy.visionRange * (1 - shadowBonus * 0.08) * (1 + visionPenalty);
+
+  const points = [];
+  const startAngle = enemy.facing - enemy.visionAngle / 2;
+  const endAngle = enemy.facing + enemy.visionAngle / 2;
+
+  for (let i = 0; i <= VISION_RAYS; i++) {
+    const angle = startAngle + (endAngle - startAngle) * (i / VISION_RAYS);
+    const dx = Math.cos(angle);
+    const dy = Math.sin(angle);
+
+    let hitDist = effectiveRange;
+    const steps = Math.ceil(effectiveRange / VISION_STEP);
+    for (let s = 1; s <= steps; s++) {
+      const d = effectiveRange * s / steps;
+      const cx = enemy.x + dx * d;
+      const cy = enemy.y + dy * d;
+      const tx = Math.floor(cx);
+      const ty = Math.floor(cy);
+
+      if (tx < 0 || tx >= COLS || ty < 0 || ty >= ROWS) {
+        hitDist = d;
+        break;
+      }
+      if (grid[ty][tx] === 1 || grid[ty][tx] === 2) {
+        hitDist = d;
+        break;
+      }
+    }
+
+    points.push({ x: enemy.x + dx * hitDist, y: enemy.y + dy * hitDist });
+  }
+
+  return points;
+}
+
+// ==================== RENDERING ====================
+function render() {
+  ctx.clearRect(0, 0, CANVAS_W, CANVAS_H);
+
+  // Background
+  ctx.fillStyle = '#0d1117';
+  ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+
+  drawFloor();
+  drawWalls();
+  drawObstacles();
+  drawExit();
+  drawPatrolPaths();
+  drawVisionCones();
+  drawEnemies();
+  drawPlayer();
+  drawVignette();
+  drawScreenFlash();
+  drawHUD();
+}
+
+function drawFloor() {
+  for (let y = 0; y < ROWS; y++) {
+    for (let x = 0; x < COLS; x++) {
+      if (grid[y][x] === 0) {
+        const px = x * TILE;
+        const py = y * TILE;
+        ctx.fillStyle = (x + y) % 2 === 0 ? '#151b28' : '#131925';
+        ctx.fillRect(px, py, TILE, TILE);
+        // Subtle grid lines
+        ctx.strokeStyle = '#1a2030';
+        ctx.lineWidth = 0.5;
+        ctx.strokeRect(px, py, TILE, TILE);
+      }
+    }
+  }
+}
+
+function drawWalls() {
+  for (let y = 0; y < ROWS; y++) {
+    for (let x = 0; x < COLS; x++) {
+      if (grid[y][x] === 1) {
+        const px = x * TILE;
+        const py = y * TILE;
+        // Main wall
+        ctx.fillStyle = '#252d3a';
+        ctx.fillRect(px, py, TILE, TILE);
+        // Top highlight
+        ctx.fillStyle = '#3a4560';
+        ctx.fillRect(px, py, TILE, 3);
+        // Bottom shadow
+        ctx.fillStyle = '#1a2030';
+        ctx.fillRect(px, py + TILE - 2, TILE, 2);
+        // Border
+        ctx.strokeStyle = '#1a2030';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(px, py, TILE, TILE);
+      }
+    }
+  }
+}
+
+function drawObstacles() {
+  for (let y = 0; y < ROWS; y++) {
+    for (let x = 0; x < COLS; x++) {
+      if (grid[y][x] === 2) {
+        const px = x * TILE;
+        const py = y * TILE;
+        // Crate/pillar
+        ctx.fillStyle = '#3a3530';
+        ctx.fillRect(px + 2, py + 2, TILE - 4, TILE - 4);
+        // Highlight
+        ctx.fillStyle = '#4a4540';
+        ctx.fillRect(px + 2, py + 2, TILE - 4, 3);
+        // Shadow
+        ctx.fillStyle = '#2a2520';
+        ctx.fillRect(px + 2, py + TILE - 5, TILE - 4, 3);
+        // Cross pattern
+        ctx.strokeStyle = '#4a4540';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(px + 4, py + 4);
+        ctx.lineTo(px + TILE - 4, py + TILE - 4);
+        ctx.moveTo(px + TILE - 4, py + 4);
+        ctx.lineTo(px + 4, py + TILE - 4);
+        ctx.stroke();
+      }
+    }
+  }
+}
+
+function drawExit() {
+  const level = LEVELS[currentLevelIndex];
+  const ex = level.exit.x * TILE + TILE / 2;
+  const ey = level.exit.y * TILE + TILE / 2;
+
+  exitPulse += 0.05;
+  const pulse = 0.5 + 0.5 * Math.sin(exitPulse);
+  const radius = 10 + pulse * 4;
+
+  // Glow
+  const glow = ctx.createRadialGradient(ex, ey, 0, ex, ey, radius + 8);
+  glow.addColorStop(0, `rgba(0,255,136,${0.3 + pulse * 0.2})`);
+  glow.addColorStop(1, 'rgba(0,255,136,0)');
+  ctx.fillStyle = glow;
+  ctx.beginPath();
+  ctx.arc(ex, ey, radius + 8, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Core
+  ctx.fillStyle = `rgba(0,255,136,${0.6 + pulse * 0.3})`;
+  ctx.beginPath();
+  ctx.arc(ex, ey, 6, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Arrow
+  ctx.fillStyle = '#0a0e17';
+  ctx.font = 'bold 12px Orbitron';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('▶', ex, ey);
+}
+
+function drawPatrolPaths() {
+  const intuitionTier = getUpgradeBonus('intuition');
+  if (intuitionTier === 0) return;
+
+  for (const enemy of enemies) {
+    ctx.strokeStyle = intuitionTier >= 2 ? 'rgba(255,100,100,0.3)' : 'rgba(255,100,100,0.15)';
+    ctx.lineWidth = 1;
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath();
+    for (let i = 0; i < enemy.path.length; i++) {
+      const p = enemy.path[i];
+      if (i === 0) {
+        ctx.moveTo(p.x * TILE, p.y * TILE);
+      } else {
+        ctx.lineTo(p.x * TILE, p.y * TILE);
+      }
+    }
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Show facing at waypoints (tier 2+)
+    if (intuitionTier >= 2) {
+      for (let i = 0; i < enemy.path.length; i++) {
+        const p = enemy.path[i];
+        let facing;
+        if (i < enemy.path.length - 1) {
+          const next = enemy.path[i + 1];
+          facing = Math.atan2(next.y - p.y, next.x - p.x);
+        } else {
+          const prev = enemy.path[i - 1];
+          facing = Math.atan2(p.y - prev.y, p.x - prev.x);
+        }
+        // Draw small direction indicator
+        const len = 8;
+        ctx.strokeStyle = 'rgba(255,100,100,0.4)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(p.x * TILE, p.y * TILE);
+        ctx.lineTo(p.x * TILE + Math.cos(facing) * len, p.y * TILE + Math.sin(facing) * len);
+        ctx.stroke();
+      }
+    }
+
+    // Show timing (tier 3)
+    if (intuitionTier >= 3) {
+      for (let i = 0; i < enemy.path.length; i++) {
+        const p = enemy.path[i];
+        ctx.fillStyle = 'rgba(255,100,100,0.3)';
+        ctx.beginPath();
+        ctx.arc(p.x * TILE, p.y * TILE, 3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  }
+}
+
+function drawVisionCones() {
+  for (const enemy of enemies) {
+    const points = getVisiblePolygon(enemy);
+    const isAlert = enemy.alertLevel === 2;
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(enemy.x * TILE, enemy.y * TILE);
+    for (const p of points) {
+      ctx.lineTo(p.x * TILE, p.y * TILE);
+    }
+    ctx.closePath();
+
+    // Gradient fill
+    const maxDist = enemy.visionRange * TILE;
+    const gradient = ctx.createRadialGradient(
+      enemy.x * TILE, enemy.y * TILE, 0,
+      enemy.x * TILE, enemy.y * TILE, maxDist
+    );
+    if (isAlert) {
+      gradient.addColorStop(0, 'rgba(255,50,50,0.25)');
+      gradient.addColorStop(1, 'rgba(255,50,50,0.02)');
+    } else {
+      gradient.addColorStop(0, 'rgba(255,255,100,0.2)');
+      gradient.addColorStop(1, 'rgba(255,255,100,0.02)');
+    }
+    ctx.fillStyle = gradient;
+    ctx.fill();
+
+    // Outline
+    ctx.strokeStyle = isAlert ? 'rgba(255,50,50,0.2)' : 'rgba(255,255,100,0.1)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.restore();
+  }
+}
+
+function drawEnemies() {
+  for (const enemy of enemies) {
+    const ex = enemy.x * TILE;
+    const ey = enemy.y * TILE;
+    const isAlert = enemy.alertLevel === 2;
+
+    // Body
+    ctx.save();
+    ctx.translate(ex, ey);
+    ctx.rotate(enemy.facing);
+
+    // Triangle body
+    ctx.fillStyle = isAlert ? '#ff3344' : '#cc4444';
+    ctx.beginPath();
+    ctx.moveTo(10, 0);
+    ctx.lineTo(-6, -7);
+    ctx.lineTo(-6, 7);
+    ctx.closePath();
+    ctx.fill();
+
+    // Eye
+    ctx.fillStyle = isAlert ? '#ffdd44' : '#ff8866';
+    ctx.beginPath();
+    ctx.arc(2, 0, 2.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+
+    // Alert indicator
+    if (isAlert) {
+      ctx.fillStyle = '#ff3344';
+      ctx.font = 'bold 14px Orbitron';
+      ctx.textAlign = 'center';
+      ctx.fillText('!', ex, ey - 16);
+    }
+  }
+}
+
+function drawPlayer() {
+  const px = player.x * TILE;
+  const py = player.y * TILE;
+
+  // Glow
+  const glow = ctx.createRadialGradient(px, py, 0, px, py, 20);
+  glow.addColorStop(0, 'rgba(0,255,136,0.15)');
+  glow.addColorStop(1, 'rgba(0,255,136,0)');
+  ctx.fillStyle = glow;
+  ctx.beginPath();
+  ctx.arc(px, py, 20, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Body
+  ctx.fillStyle = '#00ff88';
+  ctx.beginPath();
+  ctx.arc(px, py, PLAYER_RADIUS * TILE, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Inner highlight
+  ctx.fillStyle = '#66ffbb';
+  ctx.beginPath();
+  ctx.arc(px - 2, py - 2, PLAYER_RADIUS * TILE * 0.4, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function drawVignette() {
+  const gradient = ctx.createRadialGradient(
+    CANVAS_W / 2, CANVAS_H / 2, CANVAS_W * 0.3,
+    CANVAS_W / 2, CANVAS_H / 2, CANVAS_W * 0.7
+  );
+  gradient.addColorStop(0, 'rgba(0,0,0,0)');
+  gradient.addColorStop(1, 'rgba(0,0,0,0.5)');
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+}
+
+function drawScreenFlash() {
+  if (screenFlash > 0) {
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, screenFlash);
+    ctx.fillStyle = screenFlashColor;
+    ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+    ctx.restore();
+    screenFlash -= 0.02;
+    if (screenFlash < 0) screenFlash = 0;
+  }
+}
+
+function drawHUD() {
+  // Update HUD elements
+  document.getElementById('hud-level').textContent = LEVELS[currentLevelIndex].name;
+  document.getElementById('hud-time').textContent = levelTimer.toFixed(1) + 's';
+
+  const staminaPercent = (player.stamina / player.maxStamina) * 100;
+  document.getElementById('stamina-fill').style.width = staminaPercent + '%';
+
+  const statusEl = document.getElementById('hud-status');
+  if (detected) {
+    statusEl.textContent = 'DETECTED!';
+    statusEl.className = 'hud-value danger';
+  } else {
+    statusEl.textContent = 'HIDDEN';
+    statusEl.className = 'hud-value success';
+  }
+}
+
+// ==================== GAME FLOW ====================
+function startLevel(index) {
+  initAudio();
+  currentLevelIndex = index;
+  const level = LEVELS[index];
+  grid = buildGrid(level);
+
+  player.x = level.playerStart.x + 0.5;
+  player.y = level.playerStart.y + 0.5;
+  player.stamina = BASE_STAMINA + getUpgradeBonus('endurance');
+  player.maxStamina = BASE_STAMINA + getUpgradeBonus('endurance');
+  player.stepTimer = 0;
+
+  initEnemies(level);
+
+  levelTimer = 0;
+  detected = false;
+  detectionTimer = 0;
+  graceTimer = 0;
+  alertCount = 0;
+  screenFlash = 0;
+  exitPulse = 0;
+  gameState = 'playing';
+
+  // Show game screen, hide others
+  hideAllScreens();
+  document.getElementById('game-screen').classList.add('active');
+  document.getElementById('game-over-overlay').classList.remove('active');
+  document.getElementById('level-complete-overlay').classList.remove('active');
+  resizeCanvas();
+}
+
+function gameOver() {
+  gameState = 'gameover';
+  saveData.totalDeaths++;
+  saveGame();
+  sfx.detected();
+  screenFlash = 0.5;
+  screenFlashColor = 'rgba(255,51,68,0.5)';
+  document.getElementById('game-over-overlay').classList.add('active');
+}
+
+function completeLevel() {
+  gameState = 'levelcomplete';
+  sfx.complete();
+  screenFlash = 0.3;
+  screenFlashColor = 'rgba(0,255,136,0.3)';
+
+  const level = LEVELS[currentLevelIndex];
+  const baseReward = level.reward;
+  const parBonus = levelTimer <= level.par ? Math.floor(baseReward * 0.5) : 0;
+  const noAlertBonus = alertCount === 0 ? Math.floor(baseReward * 0.25) : 0;
+  const totalReward = baseReward + parBonus + noAlertBonus;
+
+  saveData.credits += totalReward;
+  saveData.totalCompletions++;
+  saveData.totalDetections += alertCount;
+
+  // Update level record
+  if (!saveData.levels[currentLevelIndex] || !saveData.levels[currentLevelIndex].completed) {
+    saveData.levels[currentLevelIndex] = { completed: true, bestTime: levelTimer, alerts: alertCount };
+    // Unlock next level
+    if (currentLevelIndex + 1 < LEVELS.length) {
+      if (!saveData.levels[currentLevelIndex + 1]) {
+        saveData.levels[currentLevelIndex + 1] = { completed: false, bestTime: Infinity, alerts: 0 };
+      }
+    }
+  } else {
+    // Update best time
+    if (levelTimer < saveData.levels[currentLevelIndex].bestTime) {
+      saveData.levels[currentLevelIndex].bestTime = levelTimer;
+    }
+  }
+
+  saveGame();
+
+  // Show rewards
+  const rewardsEl = document.getElementById('level-rewards');
+  rewardsEl.innerHTML = `
+    <div class="reward-line">Base Reward: <span class="highlight">${baseReward}</span> credits</div>
+    ${parBonus > 0 ? `<div class="reward-line">Par Time Bonus: <span class="highlight">${parBonus}</span> credits <span class="bonus">(under ${level.par}s)</span></div>` : `<div class="reward-line">Par Time Bonus: <span class="highlight">0</span> credits <span class="bonus">(over ${level.par}s)</span></div>`}
+    ${noAlertBonus > 0 ? `<div class="reward-line">No-Alert Bonus: <span class="highlight">${noAlertBonus}</span> credits <span class="bonus">(0 alerts)</span></div>` : `<div class="reward-line">No-Alert Bonus: <span class="highlight">0</span> credits <span class="bonus">(${alertCount} alert${alertCount !== 1 ? 's' : ''})</span></div>`}
+    <div class="reward-line" style="margin-top:10px;font-size:1.2em">Total: <span class="highlight">${totalReward}</span> credits</div>
+    <div class="reward-line" style="margin-top:5px">Time: ${levelTimer.toFixed(1)}s</div>
+  `;
+
+  document.getElementById('level-complete-overlay').classList.add('active');
+}
+
+function retryLevel() {
+  sfx.click();
+  startLevel(currentLevelIndex);
+}
+
+function nextLevel() {
+  sfx.click();
+  if (currentLevelIndex + 1 < LEVELS.length) {
+    startLevel(currentLevelIndex + 1);
+  } else {
+    showLevelSelect();
+  }
+}
+
+// ==================== UI ====================
+function hideAllScreens() {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('game-screen').classList.remove('active');
+  document.getElementById('game-over-overlay').classList.remove('active');
+  document.getElementById('level-complete-overlay').classList.remove('active');
+}
+
+function showMenu() {
+  sfx.click();
+  gameState = 'menu';
+  hideAllScreens();
+  document.getElementById('menu-screen').classList.add('active');
+}
+
+function showLevelSelect() {
+  sfx.click();
+  gameState = 'menu';
+  hideAllScreens();
+  document.getElementById('level-select-screen').classList.add('active');
+  renderLevelGrid();
+}
+
+function showUpgrades() {
+  sfx.click();
+  gameState = 'menu';
+  hideAllScreens();
+  document.getElementById('upgrades-screen').classList.add('active');
+  renderUpgrades();
+}
+
+function showStats() {
+  sfx.click();
+  gameState = 'menu';
+  hideAllScreens();
+  document.getElementById('stats-screen').classList.add('active');
+  renderStats();
+}
+
+function renderLevelGrid() {
+  const grid = document.getElementById('level-grid');
+  grid.innerHTML = '';
+  for (let i = 0; i < LEVELS.length; i++) {
+    const level = LEVELS[i];
+    const levelData = saveData.levels[i];
+    const isUnlocked = levelData !== null;
+    const isCompleted = levelData && levelData.completed;
+
+    const btn = document.createElement('button');
+    btn.className = 'level-btn';
+    if (!isUnlocked) btn.classList.add('locked');
+    if (isCompleted) btn.classList.add('completed');
+
+    btn.innerHTML = `
+      <span class="level-num">${isCompleted ? '✓' : (i + 1)}</span>
+      <span class="level-name">${level.name}</span>
+    `;
+
+    if (isUnlocked) {
+      btn.onclick = () => startLevel(i);
+    }
+
+    grid.appendChild(btn);
+  }
+}
+
+function renderUpgrades() {
+  document.getElementById('credits-display').textContent = '⬡ ' + saveData.credits + ' CREDITS';
+  const grid = document.getElementById('upgrades-grid');
+  grid.innerHTML = '';
+
+  for (const [key, upgrade] of Object.entries(UPGRADES)) {
+    const currentTier = getUpgradeBonus(key);
+    const maxTier = upgrade.maxTier;
+    const cost = getUpgradeCost(key);
+    const canAfford = saveData.credits >= cost && currentTier < maxTier;
+
+    const row = document.createElement('div');
+    row.className = 'upgrade-row';
+
+    let pips = '';
+    for (let i = 0; i < maxTier; i++) {
+      pips += `<div class="upgrade-pip${i < currentTier ? ' filled' : ''}"></div>`;
+    }
+
+    row.innerHTML = `
+      <div class="upgrade-info">
+        <div class="upgrade-name">${upgrade.name}</div>
+        <div class="upgrade-desc">${upgrade.desc}</div>
+        <div class="upgrade-tier">${pips}</div>
+      </div>
+      <button class="upgrade-btn" ${!canAfford ? 'disabled' : ''} data-key="${key}">
+        ${currentTier >= maxTier ? 'MAX' : cost + ' ⬡'}
+      </button>
+    `;
+
+    const btn = row.querySelector('.upgrade-btn');
+    if (canAfford) {
+      btn.onclick = () => {
+        purchaseUpgrade(key);
+        renderUpgrades();
+      };
+    }
+
+    grid.appendChild(row);
+  }
+}
+
+function renderStats() {
+  const content = document.getElementById('stats-content');
+  const completedLevels = saveData.levels.filter(l => l && l.completed).length;
+  const totalCreditsEarned = saveData.credits;
+
+  let levelStats = '';
+  for (let i = 0; i < LEVELS.length; i++) {
+    const ld = saveData.levels[i];
+    if (ld && ld.completed) {
+      levelStats += `
+        <div class="stat-row">
+          <span class="stat-label">${LEVELS[i].name}</span>
+          <span class="stat-value">${ld.bestTime === Infinity ? '-' : ld.bestTime.toFixed(1) + 's'}</span>
+        </div>`;
+    }
+  }
+
+  content.innerHTML = `
+    <div class="stat-row"><span class="stat-label">Missions Completed</span><span class="stat-value">${completedLevels} / ${LEVELS.length}</span></div>
+    <div class="stat-row"><span class="stat-label">Total Deaths</span><span class="stat-value">${saveData.totalDeaths}</span></div>
+    <div class="stat-row"><span class="stat-label">Total Detections</span><span class="stat-value">${saveData.totalDetections}</span></div>
+    <div class="stat-row"><span class="stat-label">Current Credits</span><span class="stat-value">${saveData.credits} ⬡</span></div>
+    <div class="stat-row"><span class="stat-label">Agility</span><span class="stat-value">Tier ${getUpgradeBonus('agility')}</span></div>
+    <div class="stat-row"><span class="stat-label">Shadow</span><span class="stat-value">Tier ${getUpgradeBonus('shadow')}</span></div>
+    <div class="stat-row"><span class="stat-label">Endurance</span><span class="stat-value">Tier ${getUpgradeBonus('endurance')}</span></div>
+    <div class="stat-row"><span class="stat-label">Intuition</span><span class="stat-value">Tier ${getUpgradeBonus('intuition')}</span></div>
+    <div class="stat-row"><span class="stat-label">Resilience</span><span class="stat-value">Tier ${getUpgradeBonus('resilience')}</span></div>
+    <h3 style="color:#00ccff;margin-top:15px;font-family:Orbitron;font-size:0.9em">Best Times</h3>
+    ${levelStats || '<div style="color:#5f7a8a;padding:10px">No missions completed yet</div>'}
+  `;
+}
+
+// ==================== GAME LOOP ====================
+function gameLoop(timestamp) {
+  if (!lastTime) lastTime = timestamp;
+  const dt = Math.min((timestamp - lastTime) / 1000, 0.05); // Cap delta time
+  lastTime = timestamp;
+
+  if (gameState === 'playing') {
+    levelTimer += dt;
+    updatePlayer(dt);
+    updateEnemies(dt);
+    checkDetection(dt);
+  }
+
+  if (gameState === 'playing' || gameState === 'gameover' || gameState === 'levelcomplete') {
+    render();
+  }
+
+  animFrame = requestAnimationFrame(gameLoop);
+}
+
+// ==================== INITIALIZATION ====================
+loadGame();
+resizeCanvas();
+showMenu();
+animFrame = requestAnimationFrame(gameLoop);
+</script>
+</body>
+</html>
